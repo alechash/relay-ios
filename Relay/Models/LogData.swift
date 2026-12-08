@@ -90,18 +90,9 @@ extension LogEntry {
     var symbol: String { LogKind.symbol(kind) }
 }
 
+/// Symbol for a server log kind (kept for older call sites; prefer `LifeKind`).
 enum LogKind {
-    static func symbol(_ kind: String) -> String {
-        switch kind {
-        case "food": return "fork.knife"
-        case "water": return "drop.fill"
-        case "workout": return "figure.strengthtraining.traditional"
-        case "metric": return "scalemass"
-        case "habit": return "checkmark.circle"
-        case "journal": return "book"
-        default: return "square.and.pencil"
-        }
-    }
+    static func symbol(_ kind: String) -> String { LifeKind(kind: kind).symbol }
 }
 
 /// Number formatting shared by the views.

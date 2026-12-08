@@ -9,17 +9,43 @@ A native SwiftUI client for [Relay](https://github.com/alechash/relay), a person
 3. Enter your Relay server's address, for example `relay.<you>.workers.dev`.
 4. Tap **Sign in**. Relay's approval page opens in a browser sheet. Sign in there if asked, keep **Human / app** selected, and approve.
 
-Alternatively, tap **Paste a token instead** and use a token created in Relay → Settings → Tokens. Pick the kind **human**: tokens of kind *agent* send every change to sign-off.
+Alternatively, tap **Use a token instead** and use a token created in Relay → Settings → Tokens. Pick the kind **human**: tokens of kind *agent* send every change to sign-off.
 
 ## What's in it
 
+Relay is a life tracker whose main input is your AI agents: they log food, workouts and notes and update tasks through Relay's API and MCP. The app is where you glance at the day, adjust things and sign off on what the agents did.
+
 | Tab | What it does |
 | --- | --- |
-| Today | Nutrition against your targets, habits due, tasks that are overdue, due or in progress, workouts, journal and recent entries. Includes quick water and habit check-ins. |
-| Log | A day-by-day life log covering food, water, workouts, metrics and saved items, plus habits, the journal, the library and progress charts. |
-| Boards | Boards, columns and cards, with card editing, labels, comments, moves and history. Reads come from a local cache, so they work offline. |
-| Sign-off | Review agent changes: approve or reject them individually or all at once. The activity feed is here too. |
-| Settings | Targets and time zone, tokens, sync status and sign out. |
+| Today | Starts with anything that needs you (agent changes to review). Then rings for calories, water and movement, macros, one-tap water, habits you tick by tapping, what's up next and what you and your agents logged. Ends with today's journal. |
+| Timeline | Your life log, one day at a time. A week strip moves between days. Filters cover kind and *by agents*. Each day shows its totals, and entries are grouped by time of day and say who logged them. Tap an entry for detail, editing or deletion. |
+| Inbox | Agent changes awaiting sign-off, grouped by agent session and written as plain sentences with expandable before → after diffs. Approve keeps a change; reject undoes it. **History** shows every change by anyone. The tab badge counts pending changes. |
+| Tasks | Boards, columns and cards: editing, labels, comments, moves and history. Reads come from the local cache, so they work offline. |
+| You | This week compared with last, trends, habits, the library, targets and time zone, connected agents (tokens), sync and sign-out. |
+
+**+** (on Today and Timeline) opens **Log**: instant water, then a tile each for food, saved items, workouts, body metrics, the journal and custom water.
+
+## Design system
+
+Every screen is built from `Relay/DesignSystem/`. Don't style views ad hoc.
+
+- **Theme.swift** holds the tokens:
+  - spacing on a 4-pt grid (`Theme.Space`);
+  - radii (`Theme.Radius`);
+  - colours, defined in the asset catalog with dark variants: `Canvas` behind screens, `Surface` for cards, `SurfaceRaised` for wells, `Hairline`, and `AccentColor`;
+  - semantic colours: `agent`, `positive`, `warning`, `danger`;
+  - rounded-number type (`Theme.Typo`);
+  - motion (`Theme.spring`).
+- **`LifeKind`** gives each kind of thing (food, water, workout, body, habit, journal, task) one symbol and one tint. A measure has the same colour on every screen.
+- **Components.swift** has:
+  - `surfaceCard()`, `raisedWell()`, `canvasList()`;
+  - `SectionHeader`, `IconBadge`, `ActorTag` ("You" or ✦ agent name), `Pill`, `Chip`;
+  - `RowView`, `EntryRow`, `EmptyState`;
+  - the `.relayPrimary` and `.relaySecondary` button styles.
+- **Metrics.swift** has `RingStat`, `ProgressCapsule`, `TargetBar`, `StatTile` and `DeltaLabel`.
+- **Scaffold.swift** has `ScreenScroll` (a canvas screen of cards), `ScreenSection` and `formToolbar`.
+
+The rules: no raw colours, padding values or font sizes in feature code; one primary button per screen; and every place that shows a change says who made it.
 
 ## How it talks to Relay
 
@@ -38,10 +64,11 @@ The server's contract is documented in the Relay README under *Building a client
 
 ```
 Relay/
-  MyApp.swift, ContentView.swift   app entry, sign-in gate, tabs
-  Core/                            API client, session/OAuth, sync cache, Keychain, dates, JSON
+  MyApp.swift, ContentView.swift   app entry, sign-in gate, tabs, toasts
+  DesignSystem/                    tokens, components, metrics, scaffolds
+  Core/                            API client, session/OAuth, sync cache, LifeStore (today/days/actions), Keychain, dates, JSON
   Models/                          Codable mirrors of the API's schemas (+ typed log-data accessors)
-  Features/                        Today, Log, Insights (habits, library, progress), Boards, Review, Settings, Shared
+  Features/                        Today, Timeline, Inbox, Tasks, You, QuickAdd, SignIn
 ```
 
 ## Not yet

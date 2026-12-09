@@ -44,7 +44,7 @@ struct FoodForm: View {
                     FoodItemBasicFields(item: $item, focus: $focusedItem)
                     if items.count > 1 {
                         Button("Remove Item", role: .destructive) {
-                            withAnimation(Theme.spring) { items.removeAll { $0.id == item.id } }
+                            withAnimation(Theme.animation) { items.removeAll { $0.id == item.id } }
                         }
                     }
                 } header: {
@@ -75,14 +75,14 @@ struct FoodForm: View {
             Section {
                 Button {
                     let next = LogFoodItemDraft()
-                    withAnimation(Theme.spring) { items.append(next) }
+                    withAnimation(Theme.animation) { items.append(next) }
                     focusedItem = next.id
                 } label: {
                     Label("Add Another Item", systemImage: "plus")
                 }
                 if !showsNutrition {
                     Button {
-                        withAnimation(Theme.spring) { showsNutrition = true }
+                        withAnimation(Theme.animation) { showsNutrition = true }
                     } label: {
                         Label("Add Calories & Macros", systemImage: "chart.bar.doc.horizontal")
                     }

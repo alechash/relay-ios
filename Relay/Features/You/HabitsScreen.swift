@@ -47,7 +47,7 @@ struct HabitsScreen: View {
                         } label: {
                             Label("Archive", systemImage: "archivebox")
                         }
-                        .tint(Theme.warning)
+                        .tint(Theme.slate)
                         Button {
                             editing = habit
                         } label: {
@@ -123,7 +123,7 @@ struct HabitsScreen: View {
         guard let api = session.api else { return }
         do {
             let list: HabitList = try await api.get("/habits")
-            withAnimation(Theme.spring) {
+            withAnimation(Theme.animation) {
                 habits = list.habits
                 today = list.date
             }
@@ -169,7 +169,7 @@ struct HabitsScreen: View {
             defer { busy.remove(habit.id) }
             do {
                 let result: HabitCheck = try await api.send("POST", "/habits/check", body)
-                withAnimation(Theme.spring) { replace(result.habit) }
+                withAnimation(Theme.animation) { replace(result.habit) }
                 if result.habit.today.done && !habit.today.done { checkedCount += 1 }
                 await life.didChange()
             } catch {
@@ -186,7 +186,7 @@ struct HabitsScreen: View {
             do {
                 let updated: Habit = try await api.send("PATCH", "/habits/\(habit.id)", ["archived": true])
                 store.upsert(updated)
-                withAnimation(Theme.spring) { habits.removeAll { $0.id == habit.id } }
+                withAnimation(Theme.animation) { habits.removeAll { $0.id == habit.id } }
                 await life.didChange()
             } catch {
                 if let message = YouErrors.message(error) { self.error = message }
@@ -288,7 +288,7 @@ struct HabitListRow: View {
                     Circle().fill(tint)
                     Image(systemName: "checkmark")
                         .font(.system(size: 17, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.canvas)
                 } else {
                     Circle().fill(habit.today.due == true ? tint.opacity(0.12) : Color.clear)
                     Circle().strokeBorder(habit.today.due == true ? tint : Theme.hairline, lineWidth: 2)
@@ -299,7 +299,7 @@ struct HabitListRow: View {
             }
             .frame(width: 40, height: 40)
             .contentShape(Circle())
-            .animation(Theme.spring, value: done)
+            .animation(Theme.animation, value: done)
         }
         .buttonStyle(.plain)
         .disabled(busy)

@@ -69,7 +69,7 @@ extension View {
 
 // MARK: - Headers
 
-/// The title above a card or group: "Habits ········ 2 of 5  See all ›".
+/// The title above a card or group, in the serif voice: "Rhythms ········ 2 of 5  See all ›".
 struct SectionHeader: View {
     let title: String
     var detail: String? = nil
@@ -213,29 +213,36 @@ struct Pill: View {
     }
 }
 
-/// A selectable filter chip.
+/// A choice. Selected is filled with ink (paper text); unselected is a surface with a hairline.
+/// `tint` colours the symbol only, so an area chip keeps its hue without competing with the ink.
 struct Chip: View {
     let title: String
     var symbol: String? = nil
-    var tint: Color = Theme.accent
+    var tint: Color = .secondary
     var isSelected: Bool
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: Theme.Space.xs) {
-                if let symbol { Image(systemName: symbol).imageScale(.small) }
+                if let symbol {
+                    Image(systemName: symbol)
+                        .imageScale(.small)
+                        .foregroundStyle(isSelected ? Theme.canvas : tint)
+                }
                 Text(title)
             }
             .font(Theme.Typo.rowSubtitle.weight(.medium))
             .padding(.horizontal, Theme.Space.m)
-            .padding(.vertical, 7)
-            .foregroundStyle(isSelected ? Color.white : Color.primary)
-            .background(isSelected ? tint : Theme.surface, in: Capsule())
+            .padding(.vertical, Theme.Space.s)
+            .foregroundStyle(isSelected ? Theme.canvas : Theme.ink)
+            .background(isSelected ? Theme.ink : Theme.surface, in: Capsule())
             .overlay(Capsule().strokeBorder(isSelected ? Color.clear : Theme.hairline, lineWidth: 0.5))
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .animation(Theme.spring, value: isSelected)
+        .animation(Theme.animation, value: isSelected)
+        .sensoryFeedback(.selection, trigger: isSelected)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
@@ -406,9 +413,8 @@ struct LoadingCard: View {
 
 // MARK: - Buttons
 
-/// Filled accent capsule; the one primary action on a screen or sheet.
+/// Ink capsule with paper text, full width: the one primary action on a screen or sheet.
 struct PrimaryButtonStyle: ButtonStyle {
-    var tint: Color = Theme.accent
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -417,16 +423,17 @@ struct PrimaryButtonStyle: ButtonStyle {
             .padding(.horizontal, Theme.Space.l)
             .padding(.vertical, Theme.Space.m)
             .frame(maxWidth: .infinity)
-            .foregroundStyle(.white)
-            .background(tint.opacity(isEnabled ? 1 : 0.4), in: Capsule())
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(Theme.spring, value: configuration.isPressed)
+            .foregroundStyle(Theme.canvas)
+            .background(Theme.ink.opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.3), in: Capsule())
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .animation(Theme.animation, value: configuration.isPressed)
     }
 }
 
-/// Soft tinted capsule; secondary actions ("+250 ml", "Reject").
+/// Secondary actions. Without a tint: a raised capsule with ink text ("Write", "Set intention").
+/// With an area tint it's a *quick button* ("+250 ml"); with `Theme.danger` it's destructive.
 struct SecondaryButtonStyle: ButtonStyle {
-    var tint: Color = Theme.accent
+    var tint: Color? = nil
     var fullWidth = false
     @Environment(\.isEnabled) private var isEnabled
 
@@ -435,22 +442,30 @@ struct SecondaryButtonStyle: ButtonStyle {
             .font(Theme.Typo.rowSubtitle.weight(.semibold))
             .padding(.horizontal, Theme.Space.m)
             .padding(.vertical, Theme.Space.s)
+            .frame(minHeight: 36)
             .frame(maxWidth: fullWidth ? .infinity : nil)
-            .foregroundStyle(tint)
-            .background(tint.opacity(configuration.isPressed ? 0.22 : 0.13), in: Capsule())
+            .foregroundStyle(tint ?? Theme.ink)
+            .background(fill(pressed: configuration.isPressed), in: Capsule())
             .opacity(isEnabled ? 1 : 0.4)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(Theme.spring, value: configuration.isPressed)
+            .animation(Theme.animation, value: configuration.isPressed)
+    }
+
+    private func fill(pressed: Bool) -> Color {
+        if let tint { return tint.opacity(pressed ? 0.22 : 0.13) }
+        return pressed ? Theme.hairline : Theme.raised
     }
 }
 
 extension ButtonStyle where Self == PrimaryButtonStyle {
     static var relayPrimary: PrimaryButtonStyle { PrimaryButtonStyle() }
-    static func relayPrimary(_ tint: Color) -> PrimaryButtonStyle { PrimaryButtonStyle(tint: tint) }
 }
 
 extension ButtonStyle where Self == SecondaryButtonStyle {
     static var relaySecondary: SecondaryButtonStyle { SecondaryButtonStyle() }
+    static func relaySecondary(fullWidth: Bool) -> SecondaryButtonStyle {
+        SecondaryButtonStyle(tint: nil, fullWidth: fullWidth)
+    }
     static func relaySecondary(_ tint: Color, fullWidth: Bool = false) -> SecondaryButtonStyle {
         SecondaryButtonStyle(tint: tint, fullWidth: fullWidth)
     }
@@ -486,8 +501,8 @@ func priorityColor(_ p: String) -> Color {
     switch p {
     case "urgent": return Theme.danger
     case "high": return Theme.warning
-    case "medium": return .yellow
-    case "low": return .blue
+    case "medium": return Theme.ochre
+    case "low": return Theme.lake
     default: return .secondary
     }
 }

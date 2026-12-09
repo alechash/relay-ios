@@ -19,13 +19,13 @@ struct SignInView: View {
                 VStack(spacing: Theme.Space.m) {
                     Image(systemName: "point.3.filled.connected.trianglepath.dotted")
                         .font(.system(size: 34, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.canvas)
                         .frame(width: 76, height: 76)
-                        .background(Theme.accent.gradient, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        .background(Theme.accent, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
                         .accessibilityHidden(true)
                     Text("Relay")
-                        .font(Theme.Typo.hero)
-                    Text("Your life and tasks, tracked by you and your agents.")
+                        .font(Theme.Typo.display)
+                    Text("Your days, kept by you and your agents.")
                         .font(Theme.Typo.rowSubtitle)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -77,7 +77,7 @@ struct SignInView: View {
                         }
                     } label: {
                         HStack(spacing: Theme.Space.s) {
-                            if working { ProgressView().tint(.white) }
+                            if working { ProgressView().tint(Theme.canvas) }
                             Text(useToken ? "Sign in with token" : "Sign in")
                         }
                     }
@@ -87,7 +87,7 @@ struct SignInView: View {
                 .surfaceCard(padding: Theme.Space.xl)
 
                 Button(useToken ? "Sign in with the browser instead" : "Use a token instead") {
-                    withAnimation(Theme.spring) { useToken.toggle() }
+                    withAnimation(Theme.animation) { useToken.toggle() }
                 }
                 .font(Theme.Typo.rowSubtitle.weight(.medium))
                 .foregroundStyle(Theme.accent)
@@ -99,7 +99,7 @@ struct SignInView: View {
                         .multilineTextAlignment(.center)
                 }
             }
-            .padding(.horizontal, Theme.Space.l)
+            .padding(.horizontal, Theme.Space.page)
             .frame(maxWidth: 480)
             .frame(maxWidth: .infinity)
         }

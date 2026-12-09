@@ -61,7 +61,7 @@ struct HabitEditorSheet: View {
                     HStack(spacing: Theme.Space.s) {
                         ForEach(Self.schedules) { option in
                             Chip(title: option.title, tint: LifeKind.habit.tint, isSelected: schedule == option.id) {
-                                withAnimation(Theme.spring) { schedule = option.id }
+                                withAnimation(Theme.animation) { schedule = option.id }
                             }
                         }
                     }
@@ -83,7 +83,7 @@ struct HabitEditorSheet: View {
                 .listRowBackground(Theme.surface)
 
                 Section {
-                    Toggle("Target per check-in", isOn: $hasTarget.animation(Theme.spring))
+                    Toggle("Target per check-in", isOn: $hasTarget.animation(Theme.animation))
                         .tint(LifeKind.habit.tint)
                     if hasTarget {
                         TextField("Target (e.g. 8)", text: $targetText)
@@ -132,9 +132,8 @@ struct HabitEditorSheet: View {
 
     private func dayButton(_ day: Int) -> some View {
         let on = weekdays.contains(day)
-        let tint = LifeKind.habit.tint
         return Button {
-            withAnimation(Theme.spring) {
+            withAnimation(Theme.animation) {
                 if weekdays.contains(day) {
                     weekdays.remove(day)
                 } else {
@@ -146,8 +145,8 @@ struct HabitEditorSheet: View {
                 .font(Theme.Typo.metricSmall)
                 .frame(maxWidth: .infinity)
                 .frame(height: 36)
-                .foregroundStyle(on ? Color.white : Color.primary)
-                .background(on ? tint : Theme.raised, in: Circle())
+                .foregroundStyle(on ? Theme.canvas : Theme.ink)
+                .background(on ? Theme.ink : Theme.raised, in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

@@ -6,7 +6,7 @@ import SwiftUI
 /// that happened, by anyone.
 struct InboxView: View {
     enum Mode: String, CaseIterable, Identifiable {
-        case pending = "Needs review"
+        case pending = "Waiting"
         case history = "History"
         var id: String { rawValue }
     }
@@ -27,7 +27,7 @@ struct InboxView: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .padding(.horizontal, Theme.Space.l)
+                .padding(.horizontal, Theme.Space.page)
                 .padding(.bottom, Theme.Space.s)
                 .background(Theme.canvas)
             }
@@ -85,7 +85,7 @@ struct InboxPendingList: View {
                     EmptyState(
                         symbol: "checkmark.seal.fill",
                         title: "All caught up",
-                        message: "When an agent changes something that needs your OK, it shows up here.",
+                        message: "When an agent changes something that needs your OK, it lands here.",
                         tint: Theme.positive
                     )
                     .padding(.top, Theme.Space.xxl)
@@ -130,36 +130,32 @@ struct InboxPendingList: View {
 
     // MARK: - Cards
 
+    /// The screen's header and its one primary action.
     private func summaryCard(_ queue: ReviewQueue) -> some View {
         let agents = Array(Set(queue.groups.map { $0.actor.name })).sorted()
+        let n = queue.pendingCount
         return VStack(alignment: .leading, spacing: Theme.Space.l) {
-            HStack(alignment: .top, spacing: Theme.Space.m) {
-                IconBadge("sparkles", tint: Theme.agent, size: .large)
-                VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                    Text(queue.pendingCount == 1 ? "1 change waiting" : "\(queue.pendingCount) changes waiting")
-                        .font(Theme.Typo.sectionTitle)
-                    Text("From " + ListFormatter.localizedString(byJoining: agents) + ". Approve to keep, reject to undo.")
-                        .font(Theme.Typo.rowSubtitle)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            HStack(spacing: Theme.Space.s) {
+            DayHeader(
+                eyebrow: "Sign-off",
+                title: n == 1 ? "1 change waiting" : "\(n) changes waiting",
+                sentence: "From " + ListFormatter.localizedString(byJoining: agents) + ". They're already applied: approve to keep them, or reject to undo."
+            )
+            VStack(spacing: Theme.Space.s) {
                 Button {
                     bulk = InboxBulk(approve: true, what: allText(queue), selector: ["all": true])
                 } label: {
-                    Label("Approve all", systemImage: "checkmark")
+                    Label(n == 1 ? "Approve it" : "Approve all \(n)", systemImage: "checkmark")
                 }
-                .buttonStyle(.relayPrimary(Theme.positive))
+                .buttonStyle(.relayPrimary)
                 Button {
                     bulk = InboxBulk(approve: false, what: allText(queue), selector: ["all": true])
                 } label: {
-                    Label("Reject all", systemImage: "arrow.uturn.backward")
+                    Text(n == 1 ? "Reject and undo" : "Reject all and undo")
                 }
                 .buttonStyle(.relaySecondary(Theme.danger, fullWidth: true))
             }
             .disabled(!busy.isEmpty)
         }
-        .surfaceCard()
     }
 
     private func groupCard(_ model: InboxGroupModel, queue: ReviewQueue) -> some View {
@@ -285,7 +281,7 @@ struct InboxPendingList: View {
         guard let api = session.api else { return }
         do {
             let fresh: ReviewQueue = try await api.get("/reviews", query: ["limit": "500"])
-            withAnimation(Theme.spring) { queue = fresh }
+            withAnimation(Theme.animation) { queue = fresh }
             life.setPending(fresh)
             loadError = nil
         } catch {

@@ -2,9 +2,9 @@ import SwiftUI
 
 // Screen and sheet scaffolds, so every screen has the same background, margins and rhythm.
 
-/// A scrolling canvas screen of cards: 16-pt margins, 24-pt gaps between sections.
+/// A scrolling canvas screen: 20-pt page margins, 32-pt gaps between sections (DESIGN.md § Space).
 struct ScreenScroll<Content: View>: View {
-    var spacing: CGFloat = Theme.Space.xl
+    var spacing: CGFloat = Theme.Space.xxl
     @ViewBuilder var content: () -> Content
 
     var body: some View {
@@ -12,7 +12,7 @@ struct ScreenScroll<Content: View>: View {
             LazyVStack(alignment: .leading, spacing: spacing) {
                 content()
             }
-            .padding(.horizontal, Theme.Space.l)
+            .padding(.horizontal, Theme.Space.page)
             .padding(.top, Theme.Space.s)
             .padding(.bottom, Theme.Space.xxl)
             .frame(maxWidth: 720)
@@ -31,7 +31,7 @@ struct ScreenSection<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
+        VStack(alignment: .leading, spacing: Theme.Space.m) {
             SectionHeader(title: title, detail: detail, actionTitle: actionTitle, action: action)
             content()
         }

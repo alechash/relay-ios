@@ -205,9 +205,9 @@ struct TrendsScreen: View {
         let from = RelayDate.addDays(today, -(range.days - 1))
         do {
             let progress: ProgressReport = try await api.get("/progress", query: ["date_from": from, "date_to": today])
-            withAnimation(Theme.spring) { report = progress }
+            withAnimation(Theme.animation) { report = progress }
             let week: WeeklyReport = try await api.get("/reports/weekly")
-            withAnimation(Theme.spring) { weekly = week }
+            withAnimation(Theme.animation) { weekly = week }
         } catch {
             if let message = YouErrors.message(error) { self.error = message }
         }

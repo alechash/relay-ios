@@ -203,7 +203,7 @@ struct ReviewStatusPill: View {
 
     var body: some View {
         switch review.status {
-        case "pending": Pill(text: "Pending", tint: Theme.warning)
+        case "pending": Pill(text: "Pending", tint: Theme.agent)
         case "approved":
             if review.autoApproved { Pill(text: "Auto", tint: .secondary) } else { Pill(text: "Approved", tint: Theme.positive) }
         case "rejected": Pill(text: "Rejected", tint: Theme.danger)
@@ -269,7 +269,7 @@ struct InboxEventRow: View {
                 }
                 if !diffs.isEmpty {
                     Button {
-                        withAnimation(Theme.spring) { expanded.toggle() }
+                        withAnimation(Theme.animation) { expanded.toggle() }
                     } label: {
                         HStack(spacing: Theme.Space.xs) {
                             Text(expanded ? "Hide changes" : "\(diffs.count) field\(diffs.count == 1 ? "" : "s") changed")

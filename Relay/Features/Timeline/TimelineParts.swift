@@ -31,7 +31,7 @@ struct TimelineWeekStrip: View {
                 }
             }
         )
-        .animation(Theme.spring, value: selected)
+        .animation(Theme.animation, value: selected)
     }
 
     /// The week (locale's first weekday) containing `selected`.
@@ -57,8 +57,8 @@ struct TimelineWeekStrip: View {
                     .font(Theme.Typo.metricSmall)
                     .monospacedDigit()
                     .frame(width: 36, height: 36)
-                    .foregroundStyle(isSelected ? Color.white : (isToday ? Theme.accent : (isFuture ? Color.secondary : Color.primary)))
-                    .background(isSelected ? Theme.accent : Color.clear, in: Circle())
+                    .foregroundStyle(isSelected ? Theme.canvas : (isToday ? Theme.accent : (isFuture ? Color.secondary : Theme.ink)))
+                    .background(isSelected ? Theme.ink : Color.clear, in: Circle())
                     .overlay(Circle().strokeBorder(isToday && !isSelected ? Theme.accent : Color.clear, lineWidth: 1.5))
             }
             .frame(maxWidth: .infinity)
@@ -83,60 +83,89 @@ struct TimelineWeekStrip: View {
     }
 }
 
-/// The day's totals against targets: eat, protein, drink, move.
+/// The day's header: its date, its name ("Yesterday") and one sentence of what it held.
 struct TimelineDaySummary: View {
     let day: Day
+    let today: String
 
     var body: some View {
-        HStack(spacing: Theme.Space.s) {
-            stat("Calories", value: day.totals.nutrients["calories"] ?? 0, target: day.progress["calories"]?.target, unit: "kcal", kind: .food)
-            stat("Protein", value: day.totals.nutrients["protein_g"] ?? 0, target: day.progress["protein_g"]?.target, unit: "g", kind: .food)
-            stat("Water", value: day.totals.waterMl, target: day.progress["water_ml"]?.target, unit: "ml", kind: .water)
-            stat("Move", value: day.totals.workouts.minutes, target: day.progress["workout_minutes_per_week"].map { $0.target / 7 }, unit: "min", kind: .workout)
-        }
-        .padding(Theme.Space.m)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.5))
+        DayHeader(eyebrow: eyebrow, title: RelayDate.friendlyDay(day.date, today: today), sentence: TimelineDaySentence.text(day))
     }
 
-    private func stat(_ title: String, value: Double, target: Double?, unit: String, kind: LifeKind) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xs) {
-            Eyebrow(text: title)
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Space.xxs) {
-                Text(Fmt.num(value.rounded()))
-                    .font(Theme.Typo.metric)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                Text(unit).font(.caption2).foregroundStyle(.secondary)
-            }
-            ProgressCapsule(progress: target.map { $0 > 0 ? value / $0 : 0 } ?? (value > 0 ? 1 : 0), tint: kind.tint, height: 4)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title)
-        .accessibilityValue(target.map { "\(Fmt.num(value)) of \(Fmt.num($0)) \(unit)" } ?? "\(Fmt.num(value)) \(unit)")
+    private var eyebrow: String {
+        guard let d = RelayDate.date(fromDay: day.date) else { return day.date }
+        return d.formatted(.dateTime.weekday(.wide).day().month(.wide).year())
     }
 }
 
+/// "1,840 kcal, 2,100 ml of water and 45 min of movement. 3 rhythms kept, 2 tasks finished."
+enum TimelineDaySentence {
+    static func text(_ day: Day) -> String {
+        var body: [String] = []
+        let kcal = day.totals.nutrients["calories"] ?? 0
+        if kcal > 0 { body.append("\(Fmt.num(kcal.rounded())) kcal") }
+        if day.totals.waterMl > 0 { body.append("\(Fmt.num(day.totals.waterMl)) ml of water") }
+        if day.totals.workouts.minutes > 0 { body.append("\(Fmt.num(day.totals.workouts.minutes.rounded())) min of movement") }
+
+        var rest: [String] = []
+        let kept = day.habits.filter { $0.done }.count
+        if kept > 0 { rest.append("\(kept) \(kept == 1 ? "rhythm" : "rhythms") kept") }
+        let finished = day.tasks.completed.count
+        if finished > 0 { rest.append("\(finished) \(finished == 1 ? "task" : "tasks") finished") }
+
+        var sentences: [String] = []
+        if let first = sentence(body) { sentences.append(first) }
+        if let second = sentence(rest) { sentences.append(second) }
+        return sentences.isEmpty ? "Nothing logged for this day." : sentences.joined(separator: " ")
+    }
+
+    private static func sentence(_ parts: [String]) -> String? {
+        guard let last = parts.last else { return nil }
+        let joined = parts.count == 1 ? last : parts.dropLast().joined(separator: ", ") + " and " + last
+        return joined.prefix(1).uppercased() + joined.dropFirst() + "."
+    }
+}
+
+/// The day's story: its intention, then the journal in the reading voice, then the mood.
 struct TimelineJournalRow: View {
     let journal: Journal
 
     var body: some View {
-        HStack(alignment: .top, spacing: Theme.Space.m) {
-            IconBadge(.journal)
-            VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                Text(journal.text)
-                    .font(.body)
-                    .lineLimit(8)
-                HStack(spacing: Theme.Space.s) {
-                    if let mood = journal.mood { Text(TodayJournalCard.moodFace(mood)) }
-                    Text("Journal · \(RelayDate.time(journal.updatedAt))")
+        VStack(alignment: .leading, spacing: Theme.Space.m) {
+            if let intention = journal.intention, !intention.isEmpty {
+                HStack(alignment: .top, spacing: Theme.Space.m) {
+                    Capsule().fill(Theme.accent).frame(width: 3)
+                    VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                        Eyebrow(text: "Intention", tint: Theme.accent)
+                        Text(intention)
+                            .font(Theme.Typo.statement)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                .font(Theme.Typo.caption)
-                .foregroundStyle(.secondary)
             }
+            if !journal.text.isEmpty {
+                Text(journal.text)
+                    .font(Theme.Typo.reading)
+                    .lineSpacing(3)
+                    .lineLimit(12)
+            }
+            HStack(spacing: Theme.Space.s) {
+                if let mood = journal.mood {
+                    Text(MoodPicker.face(mood))
+                    Text(MoodPicker.word(mood))
+                    Text("·")
+                }
+                Text("Journal · \(RelayDate.time(journal.updatedAt))")
+            }
+            .font(Theme.Typo.caption)
+            .foregroundStyle(.secondary)
         }
-        .padding(.vertical, Theme.Space.xs)
+        .padding(.vertical, Theme.Space.s)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Whether there's anything worth showing.
+    static func hasContent(_ journal: Journal) -> Bool {
+        !journal.text.isEmpty || !(journal.intention ?? "").isEmpty || journal.mood != nil
     }
 }

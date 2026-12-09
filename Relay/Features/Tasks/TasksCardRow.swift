@@ -31,7 +31,7 @@ struct TasksCardRow: View {
                     .lineLimit(3)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if needsSignOff {
-                    Pill(text: "Needs sign-off", tint: Theme.warning)
+                    Pill(text: "Needs sign-off", tint: Theme.agent)
                 }
             }
             metaLine

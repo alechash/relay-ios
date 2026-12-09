@@ -92,14 +92,14 @@ struct WorkoutForm: View {
                     isCardio: isCardio,
                     weightUnit: weightUnit,
                     onRemove: {
-                        withAnimation(Theme.spring) { exercises.removeAll { $0.id == exercise.id } }
+                        withAnimation(Theme.animation) { exercises.removeAll { $0.id == exercise.id } }
                     }
                 )
             }
 
             Section {
                 Button {
-                    withAnimation(Theme.spring) { exercises.append(LogExerciseDraft()) }
+                    withAnimation(Theme.animation) { exercises.append(LogExerciseDraft()) }
                 } label: {
                     Label(isCardio ? "Add Activity" : "Add Exercise", systemImage: "plus")
                 }
@@ -207,7 +207,7 @@ struct WorkoutExerciseSection: View {
                     // Start from the previous set's numbers: most sets repeat them.
                     var next = exercise.sets.last ?? LogSetDraft()
                     next.id = UUID()
-                    withAnimation(Theme.spring) { exercise.sets.append(next) }
+                    withAnimation(Theme.animation) { exercise.sets.append(next) }
                 } label: {
                     Label("Add Set", systemImage: "plus.circle")
                 }

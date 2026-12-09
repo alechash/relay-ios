@@ -9,6 +9,7 @@ struct YouView: View {
     @Environment(LifeStore.self) private var life
     @Environment(AppRouter.self) private var router
 
+    @AppStorage("displayName") private var displayName = ""
     @State private var report: WeeklyReport?
     @State private var confirmSignOut = false
     @State private var confirmResync = false
@@ -38,9 +39,9 @@ struct YouView: View {
                     YouLinkGroup {
                         YouLink(symbol: "sparkles", tint: Theme.agent, title: "Connected agents", value: nil) { AgentsScreen() }
                         Button { router.tab = .inbox } label: {
-                            RowView(symbol: "tray.full.fill", tint: Theme.warning, title: "Waiting for sign-off") {
+                            RowView(symbol: "tray.full.fill", tint: Theme.agent, title: "Waiting for sign-off") {
                                 if life.pendingCount > 0 {
-                                    Pill(text: "\(life.pendingCount)", tint: Theme.warning)
+                                    Pill(text: "\(life.pendingCount)", tint: Theme.agent)
                                 } else {
                                     Text("None").font(Theme.Typo.rowSubtitle).foregroundStyle(.secondary)
                                 }
@@ -121,24 +122,47 @@ struct YouView: View {
         }
     }
 
+    /// Who you are here, and the name Today greets you by.
     private var profileCard: some View {
-        HStack(spacing: Theme.Space.m) {
-            Text(initials)
-                .font(Theme.Typo.sectionTitle)
-                .foregroundStyle(.white)
-                .frame(width: 52, height: 52)
-                .background(Theme.accent.gradient, in: Circle())
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                Text(session.me?.actor.name ?? "You")
+        VStack(alignment: .leading, spacing: Theme.Space.m) {
+            HStack(spacing: Theme.Space.m) {
+                Text(initials)
                     .font(Theme.Typo.sectionTitle)
-                Text(session.serverURL?.host ?? "")
-                    .font(Theme.Typo.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.canvas)
+                    .frame(width: 52, height: 52)
+                    .background(Theme.ink, in: Circle())
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                    Text(session.me?.actor.name ?? "You")
+                        .font(Theme.Typo.sectionTitle)
+                    Text(session.serverURL?.host ?? "")
+                        .font(Theme.Typo.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
+            Divider()
+            HStack(spacing: Theme.Space.m) {
+                Text("Greet me as")
+                    .font(Theme.Typo.rowSubtitle)
+                    .foregroundStyle(.secondary)
+                TextField(firstName ?? "Your name", text: $displayName)
+                    .font(Theme.Typo.rowTitle)
+                    .multilineTextAlignment(.trailing)
+                    .submitLabel(.done)
+                    #if os(iOS)
+                    .textInputAutocapitalization(.words)
+                    #endif
+                    .autocorrectionDisabled()
+                    .accessibilityLabel("Greet me as")
+            }
         }
         .surfaceCard()
+    }
+
+    /// A suggestion for the greeting from the account name.
+    private var firstName: String? {
+        session.me?.actor.name.split(separator: " ").first.map(String.init)
     }
 
     private var initials: String {

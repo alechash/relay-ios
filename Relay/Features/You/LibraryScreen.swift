@@ -28,7 +28,7 @@ struct LibraryScreen: View {
                         ForEach(Self.filters.indices, id: \.self) { i in
                             let filter = Self.filters[i]
                             Chip(title: filter.title, isSelected: kind == filter.kind) {
-                                withAnimation(Theme.spring) { kind = filter.kind }
+                                withAnimation(Theme.animation) { kind = filter.kind }
                             }
                         }
                     }
@@ -60,7 +60,7 @@ struct LibraryScreen: View {
                             } label: {
                                 Label("Archive", systemImage: "archivebox")
                             }
-                            .tint(Theme.warning)
+                            .tint(Theme.slate)
                         }
                     }
                 } header: {
@@ -127,7 +127,7 @@ struct LibraryScreen: View {
 
     private func apply(_ updated: LibraryItem) {
         store.upsert(updated)
-        withAnimation(Theme.spring) {
+        withAnimation(Theme.animation) {
             if updated.archived {
                 items.removeAll { $0.id == updated.id }
             } else if let i = items.firstIndex(where: { $0.id == updated.id }) {

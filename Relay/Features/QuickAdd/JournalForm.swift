@@ -129,45 +129,12 @@ struct JournalForm: View {
     }
 }
 
-/// Five tappable faces, 1 (low) to 5 (great). Tapping the selected face clears the mood.
+/// The journal form's mood row: the shared `MoodPicker` bound to the form's state.
 struct JournalMoodPicker: View {
     @Binding var mood: Int?
 
-    static let faces = ["😞", "😕", "😐", "🙂", "😄"]
-    static let names = ["Low", "Meh", "Okay", "Good", "Great"]
-
     var body: some View {
-        HStack(spacing: Theme.Space.s) {
-            ForEach(1...5, id: \.self) { n in
-                let selected = mood == n
-                Button {
-                    withAnimation(Theme.spring) { mood = selected ? nil : n }
-                } label: {
-                    VStack(spacing: Theme.Space.xs) {
-                        Text(Self.faces[n - 1])
-                            .font(.title2)
-                            .grayscale(mood != nil && !selected ? 1 : 0)
-                        Text(Self.names[n - 1])
-                            .font(Theme.Typo.caption.weight(selected ? .semibold : .regular))
-                            .foregroundStyle(selected ? LifeKind.journal.tint : Color.secondary)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, Theme.Space.s)
-                    .background(
-                        selected ? LifeKind.journal.tint.opacity(0.14) : Theme.surface,
-                        in: RoundedRectangle(cornerRadius: Theme.Radius.m, style: .continuous)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: Theme.Radius.m, style: .continuous)
-                            .strokeBorder(selected ? LifeKind.journal.tint : Theme.hairline, lineWidth: selected ? 1.5 : 0.5)
-                    )
-                    .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.m, style: .continuous))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Mood \(n) of 5, \(Self.names[n - 1])")
-                .accessibilityAddTraits(selected ? .isSelected : [])
-            }
-        }
-        .sensoryFeedback(.selection, trigger: mood)
+        MoodPicker(selection: mood) { mood = $0 }
+            .padding(.vertical, Theme.Space.xs)
     }
 }

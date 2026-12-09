@@ -1,8 +1,8 @@
 import Foundation
 import SwiftUI
 
-/// Your life log, a day at a time: a week strip to move between days, filters, the day's totals
-/// and everything you and your agents logged, grouped by time of day.
+/// Days: your life a day at a time. A week strip to move between days, the day's header and its
+/// sentence, the journal as the day's story, then everything logged, grouped by time of day.
 struct TimelineScreen: View {
     @Environment(LifeStore.self) private var life
     @Environment(AppRouter.self) private var router
@@ -20,11 +20,11 @@ struct TimelineScreen: View {
             List {
                 if let loaded {
                     Section {
-                        TimelineDaySummary(day: loaded)
+                        TimelineDaySummary(day: loaded, today: life.todayDate)
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
                     }
-                    if let journal = loaded.journal, !journal.text.isEmpty, filter.includes(.journal) {
+                    if let journal = loaded.journal, TimelineJournalRow.hasContent(journal), filter.includes(.journal) {
                         Section {
                             TimelineJournalRow(journal: journal)
                                 .listRowBackground(Theme.surface)
@@ -35,8 +35,8 @@ struct TimelineScreen: View {
                         Section {
                             EmptyState(
                                 symbol: filter == .all ? "calendar.badge.clock" : "line.3.horizontal.decrease.circle",
-                                title: filter == .all ? "Nothing logged" : "Nothing matches",
-                                message: filter == .all ? "Entries from you and your agents for this day show up here." : "Try another filter.",
+                                title: filter == .all ? "A blank page" : "Nothing matches",
+                                message: filter == .all ? "What you and your agents log for this day lands here." : "Try another filter.",
                                 actionTitle: filter == .all ? "Log something" : nil,
                                 action: filter == .all ? { router.quickAdd(on: shownDay == life.todayDate ? nil : shownDay) } : nil
                             )
@@ -72,12 +72,12 @@ struct TimelineScreen: View {
                 .padding(.bottom, Theme.Space.s)
                 .background(Theme.canvas)
             }
-            .navigationTitle(RelayDate.friendlyDay(shownDay, today: life.todayDate))
+            .navigationTitle("Days")
             .inlineTitle()
             .toolbar {
                 if shownDay != life.todayDate {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Today") { withAnimation(Theme.spring) { day = nil } }
+                        Button("Today") { withAnimation(Theme.animation) { day = nil } }
                     }
                 }
                 ToolbarItem(placement: .primaryAction) {
@@ -122,7 +122,7 @@ struct TimelineScreen: View {
                     Button(role: .destructive) { pendingDelete = entry } label: { Label("Delete", systemImage: "trash") }
                 }
         case .task(let task):
-            Button { router.tab = .tasks } label: {
+            Button { router.open(card: task.id) } label: {
                 RowView(symbol: "checkmark.circle.fill", tint: LifeKind.task.tint, title: task.title, subtitle: "Completed · \(task.ref) · \(task.board)")
             }
             .buttonStyle(.plain)
@@ -228,11 +228,11 @@ struct TimelineFilterBar: View {
             HStack(spacing: Theme.Space.s) {
                 ForEach(TimelineFilter.allCases) { f in
                     Chip(title: f.title, symbol: f.symbol, tint: f.tint, isSelected: filter == f) {
-                        withAnimation(Theme.spring) { filter = f }
+                        withAnimation(Theme.animation) { filter = f }
                     }
                 }
             }
-            .padding(.horizontal, Theme.Space.l)
+            .padding(.horizontal, Theme.Space.page)
         }
     }
 }

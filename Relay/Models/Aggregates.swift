@@ -54,10 +54,12 @@ struct Journal: Codable, Hashable {
     var id: String
     var text: String
     var mood: Int?
+    /// The day's one line: what would make today good.
+    var intention: String?
     var updatedAt: String
 
     enum CodingKeys: String, CodingKey {
-        case id, text, mood
+        case id, text, mood, intention
         case updatedAt = "updated_at"
     }
 }

@@ -7,6 +7,10 @@ struct RelayApp: App {
     @State private var life = LifeStore()
     @State private var router = AppRouter()
 
+    init() {
+        Theme.applyChrome()
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()
@@ -15,6 +19,7 @@ struct RelayApp: App {
                 .environment(life)
                 .environment(router)
                 .tint(Theme.accent)
+                .foregroundStyle(Theme.ink)
         }
     }
 }

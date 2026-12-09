@@ -34,7 +34,7 @@ struct ContentView: View {
     }
 }
 
-/// Today · Timeline · Inbox · Tasks · You. Quick add, toasts and action errors live here so
+/// Today · Days · Inbox · Plans · You. Quick add, toasts and action errors live here so
 /// every tab shares them.
 struct MainTabs: View {
     @Environment(AppRouter.self) private var router
@@ -44,20 +44,20 @@ struct MainTabs: View {
         @Bindable var router = router
         @Bindable var life = life
         TabView(selection: $router.tab) {
-            Tab("Today", systemImage: "sun.max.fill", value: AppTab.today) {
+            Tab("Today", systemImage: "sun.horizon", value: AppTab.today) {
                 TodayView()
             }
-            Tab("Timeline", systemImage: "calendar.day.timeline.left", value: AppTab.timeline) {
+            Tab("Days", systemImage: "book.pages", value: AppTab.timeline) {
                 TimelineScreen()
             }
-            Tab("Inbox", systemImage: "tray.full.fill", value: AppTab.inbox) {
+            Tab("Inbox", systemImage: "tray", value: AppTab.inbox) {
                 InboxView()
             }
             .badge(life.pendingCount)
-            Tab("Tasks", systemImage: "square.stack.fill", value: AppTab.tasks) {
+            Tab("Plans", systemImage: "square.stack", value: AppTab.tasks) {
                 TasksView()
             }
-            Tab("You", systemImage: "person.crop.circle.fill", value: AppTab.you) {
+            Tab("You", systemImage: "person.crop.circle", value: AppTab.you) {
                 YouView()
             }
         }
@@ -67,9 +67,9 @@ struct MainTabs: View {
         .overlay(alignment: .bottom) {
             if let toast = life.toast {
                 ToastBanner(toast: toast)
-                    .padding(.horizontal, Theme.Space.l)
+                    .padding(.horizontal, Theme.Space.page)
                     .padding(.bottom, Theme.Space.xxl * 2)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .transition(.opacity.combined(with: .offset(y: 12)))
             }
         }
         .errorAlert($life.actionError)
@@ -95,7 +95,7 @@ struct ToastBanner: View {
                     Task {
                         await undo()
                         undoing = false
-                        withAnimation(Theme.spring) { life.toast = nil }
+                        withAnimation(Theme.animation) { life.toast = nil }
                     }
                 } label: {
                     if undoing { ProgressView() } else { Text("Undo") }

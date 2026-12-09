@@ -142,14 +142,14 @@ struct LibraryItemDetail: View {
             } label: {
                 HStack(spacing: Theme.Space.s) {
                     if logging {
-                        ProgressView().tint(.white)
+                        ProgressView().tint(Theme.canvas)
                     } else {
                         Image(systemName: loggedCount > 0 ? "checkmark" : "plus")
                     }
                     Text(loggedCount > 0 ? "Logged · log again" : "Log it")
                 }
             }
-            .buttonStyle(.relayPrimary(LibraryItemInfo.lifeKind(item.kind).tint))
+            .buttonStyle(.relayPrimary)
             .disabled(logging)
         }
         .surfaceCard()

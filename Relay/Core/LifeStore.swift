@@ -2,7 +2,8 @@ import Foundation
 import Observation
 import SwiftUI
 
-/// Which main tab is showing; screens switch tabs through this (e.g. "3 changes to review" → Inbox).
+/// Which main tab is showing; screens switch tabs through this (e.g. the agent note → Inbox).
+/// `timeline` is shown as "Days" and `tasks` as "Plans" (DESIGN.md § Vocabulary).
 enum AppTab: Hashable {
     case today, timeline, inbox, tasks, you
 }
@@ -19,8 +20,15 @@ final class AppRouter {
         quickAddDate = date
         showQuickAdd = true
     }
-    /// A day the Timeline should show next time it appears.
+    /// A day the Days tab should show next time it appears.
     var timelineDay: String?
+    /// A card the Plans tab should open next time it appears.
+    var openCard: String?
+
+    func open(card id: String) {
+        openCard = id
+        tab = .tasks
+    }
 }
 
 /// A short confirmation shown at the bottom of the screen ("Logged 250 ml water · Undo").
@@ -56,6 +64,8 @@ final class LifeStore {
     var pendingCount = 0
     /// Pending sign-offs per card id (the sync cache doesn't carry review state).
     private(set) var pendingByCard: [String: Int] = [:]
+    /// Names of the agents whose changes are waiting (for "Claude made 3 changes…").
+    private(set) var pendingAgents: [String] = []
     /// The latest error from an action (shown by the root view).
     var actionError: String?
     var toast: Toast?
@@ -79,6 +89,7 @@ final class LifeStore {
                 if let queue: ReviewQueue = try? await api.get("/reviews", query: ["limit": "500"]) { setPending(queue) }
             } else {
                 pendingByCard = [:]
+                pendingAgents = []
             }
         } catch {
             if Self.isCancellation(error) { return }
@@ -108,6 +119,9 @@ final class LifeStore {
             if let card = e.cardId ?? (e.entityType == "card" ? e.entityId : nil) { byCard[card, default: 0] += 1 }
         }
         pendingByCard = byCard
+        var names: [String] = []
+        for g in queue.groups where !names.contains(g.actor.name) { names.append(g.actor.name) }
+        pendingAgents = names
     }
 
     /// Call after anything changed the log for `date` (nil = today).
@@ -142,7 +156,7 @@ final class LifeStore {
             t.habits.due.removeAll { $0.id == habit.id }
             t.habits.done.removeAll { $0.id == habit.id }
             if done { t.habits.done.append(h) } else { t.habits.due.append(h) }
-            withAnimation(Theme.spring) { today = t }
+            withAnimation(Theme.animation) { today = t }
         }
         var body: JSONBody = ["habit": .string(habit.id)]
         if !done { body["undo"] = true }
@@ -152,6 +166,50 @@ final class LifeStore {
             actionError = error.localizedDescription
         }
         await didChange()
+    }
+
+    /// Sets (or, with nil, clears) today's mood. Optimistic; silent on success.
+    func setMood(_ mood: Int?) async {
+        guard let api else { return }
+        let before = today?.journal
+        editTodayJournal { $0.mood = mood }
+        do {
+            let _: LogEntry = try await api.send("POST", "/journal", ["mood": JSONValue(mood)])
+        } catch {
+            restoreTodayJournal(before)
+            actionError = error.localizedDescription
+        }
+        await didChange()
+    }
+
+    /// Sets today's intention ("" clears it). Optimistic; silent on success.
+    func setIntention(_ text: String) async {
+        guard let api else { return }
+        let line = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let before = today?.journal
+        editTodayJournal { $0.intention = line.isEmpty ? nil : line }
+        do {
+            let _: LogEntry = try await api.send("POST", "/journal", ["intention": .string(line)])
+        } catch {
+            restoreTodayJournal(before)
+            actionError = error.localizedDescription
+        }
+        await didChange()
+    }
+
+    private func restoreTodayJournal(_ journal: Journal?) {
+        guard var t = today else { return }
+        t.journal = journal
+        withAnimation(Theme.animation) { today = t }
+    }
+
+    /// Applies a local edit to today's journal, creating a placeholder when there's none yet.
+    private func editTodayJournal(_ edit: (inout Journal) -> Void) {
+        guard var t = today else { return }
+        var j = t.journal ?? Journal(id: "local", text: "", mood: nil, intention: nil, updatedAt: RelayDate.timestamp(Date()))
+        edit(&j)
+        t.journal = j
+        withAnimation(Theme.animation) { today = t }
     }
 
     /// Soft-deletes an entry (with an undo-free confirmation toast).
@@ -167,11 +225,11 @@ final class LifeStore {
     }
 
     func show(_ t: Toast) {
-        withAnimation(Theme.spring) { toast = t }
+        withAnimation(Theme.animation) { toast = t }
         let id = t.id
         Task {
             try? await Task.sleep(nanoseconds: 4_000_000_000)
-            if toast?.id == id { withAnimation(Theme.spring) { toast = nil } }
+            if toast?.id == id { withAnimation(Theme.animation) { toast = nil } }
         }
     }
 
@@ -182,6 +240,7 @@ final class LifeStore {
         days = [:]
         pendingCount = 0
         pendingByCard = [:]
+        pendingAgents = []
         todayError = nil
     }
 

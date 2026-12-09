@@ -59,7 +59,7 @@ struct TasksNewCardSheet: View {
                             Text(TasksFormat.priorityTitle(p)).tag(p)
                         }
                     }
-                    Toggle("Due date", isOn: $hasDue.animation(Theme.spring))
+                    Toggle("Due date", isOn: $hasDue.animation(Theme.animation))
                     if hasDue {
                         DatePicker("Due", selection: $dueDate, displayedComponents: .date)
                     }
@@ -166,7 +166,7 @@ struct TasksNewBoardSheet: View {
                         }
                     }
                     Button {
-                        withAnimation(Theme.spring) { draftColumns.append(TasksDraftColumn(name: "")) }
+                        withAnimation(Theme.animation) { draftColumns.append(TasksDraftColumn(name: "")) }
                     } label: {
                         Label("Add column", systemImage: "plus")
                     }
@@ -193,7 +193,7 @@ struct TasksNewBoardSheet: View {
     }
 
     private func removeColumn(_ id: UUID) {
-        withAnimation(Theme.spring) { draftColumns.removeAll { $0.id == id } }
+        withAnimation(Theme.animation) { draftColumns.removeAll { $0.id == id } }
     }
 
     private func create() async {

@@ -1,90 +1,25 @@
 import SwiftUI
 
-// Progress and stat visuals: rings, bars and tiles. All take a LifeKind tint so the same
-// measure always has the same colour (water is cyan on Today, in Trends and in the timeline).
-
-/// A circular progress ring. `progress` is 0…1 (values above 1 show a full ring).
-struct MetricRing: View {
-    let progress: Double
-    var tint: Color
-    var lineWidth: CGFloat = 9
-
-    var body: some View {
-        ZStack {
-            Circle()
-                .stroke(tint.opacity(0.15), lineWidth: lineWidth)
-            Circle()
-                .trim(from: 0, to: max(0.001, min(progress, 1)))
-                .stroke(tint, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .animation(Theme.spring, value: progress)
-        }
-        .padding(lineWidth / 2)
-        .accessibilityHidden(true)
-    }
-}
-
-/// A ring with its value inside and a title underneath ("1,240 / 2,000 kcal · Calories").
-struct RingStat: View {
-    let title: String
-    let value: Double
-    let target: Double?
-    let unit: String
-    let tint: Color
-    var size: CGFloat = 92
-
-    private var progress: Double {
-        guard let target, target > 0 else { return value > 0 ? 1 : 0 }
-        return value / target
-    }
-
-    var body: some View {
-        VStack(spacing: Theme.Space.s) {
-            ZStack {
-                MetricRing(progress: progress, tint: tint, lineWidth: size * 0.1)
-                VStack(spacing: 0) {
-                    Text(Fmt.num(value.rounded()))
-                        .font(Theme.Typo.metric)
-                        .monospacedDigit()
-                        .minimumScaleFactor(0.6)
-                        .lineLimit(1)
-                    Text(target.map { "of \(Fmt.num($0))" } ?? unit)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                }
-                .padding(.horizontal, size * 0.16)
-            }
-            .frame(width: size, height: size)
-            Text(title)
-                .font(Theme.Typo.caption.weight(.medium))
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title)
-        .accessibilityValue(target.map { "\(Fmt.num(value)) of \(Fmt.num($0)) \(unit)" } ?? "\(Fmt.num(value)) \(unit)")
-    }
-}
+// Progress and stat visuals: bars and tiles (no rings or gauges; see DESIGN.md). All take a
+// LifeKind tint so the same measure always has the same hue on Today, in Trends and in Days.
 
 /// A rounded horizontal bar (0…1).
 struct ProgressCapsule: View {
     let progress: Double
     var tint: Color
-    var height: CGFloat = 8
+    var height: CGFloat = 6
 
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(tint.opacity(0.15))
+                Capsule().fill(Theme.raised)
                 Capsule().fill(tint)
                     .frame(width: max(height, geo.size.width * max(0, min(progress, 1))))
                     .opacity(progress > 0 ? 1 : 0)
             }
         }
         .frame(height: height)
-        .animation(Theme.spring, value: progress)
+        .animation(Theme.animation, value: progress)
         .accessibilityHidden(true)
     }
 }
@@ -140,7 +75,7 @@ struct StatTile: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(value)
-                    .font(Theme.Typo.metricLarge)
+                    .font(Theme.Typo.figure)
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -165,7 +100,7 @@ struct StatTile: View {
 struct DeltaLabel: View {
     let delta: Double
     var unit: String = ""
-    /// Whether going up is good (green) or bad (orange). nil = neutral.
+    /// Whether going up is good (moss) or not (ember). nil = neutral.
     var upIsGood: Bool? = true
 
     var body: some View {

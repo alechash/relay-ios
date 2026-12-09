@@ -289,8 +289,8 @@ struct EntryDetailSheet: View {
         VStack(alignment: .leading, spacing: Theme.Space.m) {
             if let mood = entry.mood, (1...5).contains(mood) {
                 HStack(spacing: Theme.Space.s) {
-                    Text(JournalMoodPicker.faces[mood - 1]).font(.title2)
-                    Text("Mood: \(JournalMoodPicker.names[mood - 1])")
+                    Text(MoodPicker.face(mood)).font(.title2)
+                    Text("Mood: \(MoodPicker.word(mood))")
                         .font(Theme.Typo.rowSubtitle.weight(.medium))
                         .foregroundStyle(kind.tint)
                 }
@@ -361,7 +361,7 @@ struct EntryDetailSheet: View {
                     FoodItemBasicFields(item: $item, focus: $focusedItem)
                     FoodItemMacroFields(item: $item)
                     Button("Remove Item", role: .destructive) {
-                        withAnimation(Theme.spring) { draft.items.removeAll { $0.id == item.id } }
+                        withAnimation(Theme.animation) { draft.items.removeAll { $0.id == item.id } }
                     }
                 } header: {
                     Text("Item \(itemNumber(item))")
@@ -370,7 +370,7 @@ struct EntryDetailSheet: View {
             Section {
                 Button {
                     let next = LogFoodItemDraft()
-                    withAnimation(Theme.spring) { draft.items.append(next) }
+                    withAnimation(Theme.animation) { draft.items.append(next) }
                     focusedItem = next.id
                 } label: {
                     Label("Add Item", systemImage: "plus")
@@ -405,12 +405,12 @@ struct EntryDetailSheet: View {
 
     private func startEditing() {
         draft = EntryEditDraft(entry: entry)
-        withAnimation(Theme.spring) { isEditing = true }
+        withAnimation(Theme.animation) { isEditing = true }
     }
 
     private func cancelEditing() {
         focusedItem = nil
-        withAnimation(Theme.spring) { isEditing = false }
+        withAnimation(Theme.animation) { isEditing = false }
     }
 
     // MARK: - Writes

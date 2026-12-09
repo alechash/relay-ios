@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-/// Navigation values inside the Tasks tab.
+/// Navigation values inside the Plans tab.
 enum TasksRoute: Hashable {
     case card(String)
     case history(String)
@@ -54,12 +54,13 @@ enum TasksActions {
     }
 }
 
-/// Tasks tab root: the selected board's columns as sections of cards on one canvas. With several
+/// Plans tab root: the selected board's columns as sections of cards on one canvas. With several
 /// boards a row of chips switches between them (the choice is remembered); one board shows none.
 struct TasksView: View {
     @Environment(Session.self) private var session
     @Environment(SyncStore.self) private var store
     @Environment(LifeStore.self) private var life
+    @Environment(AppRouter.self) private var router
     @AppStorage("tasks.board") private var selectedBoardId = ""
     @State private var path: [TasksRoute] = []
     @State private var showingNewCard = false
@@ -97,15 +98,17 @@ struct TasksView: View {
                 } else {
                     EmptyState(
                         symbol: LifeKind.task.symbol,
-                        title: "No boards yet",
-                        message: "Create a board to start tracking tasks. Agents can add and move cards on it through Relay.",
+                        title: "No plans yet",
+                        message: "Plans hold the bigger things you're working toward. Start a board and your agents can add and move cards on it too.",
                         tint: LifeKind.task.tint,
                         actionTitle: "New board",
                         action: { showingNewBoard = true }
                     )
                 }
             }
-            .navigationTitle("Tasks")
+            .navigationTitle("Plans")
+            .onAppear(perform: takeRequestedCard)
+            .onChange(of: router.openCard) { _, _ in takeRequestedCard() }
             .refreshable { await refresh() }
             .toolbar { toolbarContent }
             .sheet(isPresented: $showingNewCard) {
@@ -125,6 +128,16 @@ struct TasksView: View {
         }
     }
 
+    /// Opens a card another tab asked for (Today's Focus).
+    private func takeRequestedCard() {
+        guard let id = router.openCard else { return }
+        router.openCard = nil
+        if let card = store.cards[id] {
+            selectedBoardId = card.boardId
+        }
+        path = [.card(id)]
+    }
+
     // MARK: - Pieces
 
     private var boardChips: some View {
@@ -132,7 +145,7 @@ struct TasksView: View {
             HStack(spacing: Theme.Space.s) {
                 ForEach(boards) { item in
                     Chip(title: item.name, isSelected: item.id == board?.id) {
-                        withAnimation(Theme.spring) { selectedBoardId = item.id }
+                        withAnimation(Theme.animation) { selectedBoardId = item.id }
                     }
                 }
             }
@@ -184,7 +197,7 @@ struct TasksView: View {
                     Pill(text: "\(overdue) overdue", tint: Theme.danger, symbol: "exclamationmark.circle.fill")
                 }
                 if pending > 0 {
-                    Pill(text: "\(pending) to sign off", tint: Theme.warning, symbol: "checkmark.seal")
+                    Pill(text: "\(pending) to sign off", tint: Theme.agent, symbol: "checkmark.seal")
                 }
             }
         }
@@ -226,7 +239,7 @@ struct TasksView: View {
         Binding(
             get: { expandedDone.contains(columnId) },
             set: { show in
-                withAnimation(Theme.spring) {
+                withAnimation(Theme.animation) {
                     if show {
                         _ = expandedDone.insert(columnId)
                     } else {

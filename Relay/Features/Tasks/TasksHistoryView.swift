@@ -251,7 +251,7 @@ struct TasksHistoryRow: View {
     private var statusPill: some View {
         switch event.review.status {
         case "pending":
-            Pill(text: "Pending", tint: Theme.warning, symbol: "hourglass")
+            Pill(text: "Pending", tint: Theme.agent, symbol: "hourglass")
         case "approved":
             if event.review.autoApproved {
                 Pill(text: "Auto", tint: .secondary, symbol: "bolt.fill")

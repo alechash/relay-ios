@@ -200,7 +200,7 @@ struct AgentsScreen: View {
         let query: [String: String?] = showRevoked ? ["include_revoked": "true"] : [:]
         do {
             let list: AgentTokenList = try await api.get("/tokens", query: query)
-            withAnimation(Theme.spring) {
+            withAnimation(Theme.animation) {
                 tokens = list.tokens
                 loaded = true
             }
@@ -305,7 +305,7 @@ struct AgentTokenRow: View {
         if token.revoked {
             out.append(TokenPill(text: "Revoked", tint: Theme.danger, symbol: nil))
         } else if token.requiresReview {
-            out.append(TokenPill(text: "Needs sign-off", tint: Theme.warning, symbol: "checkmark.seal"))
+            out.append(TokenPill(text: "Needs sign-off", tint: Theme.agent, symbol: "checkmark.seal"))
         }
         return out
     }

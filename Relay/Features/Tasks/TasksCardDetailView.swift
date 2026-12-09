@@ -75,7 +75,7 @@ struct TasksCardDetailView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .animation(Theme.spring, value: isDirty)
+        .animation(Theme.animation, value: isDirty)
         .task(id: cardId) { await initialLoad() }
         .refreshable { await loadCard(resetDrafts: false) }
         .sensoryFeedback(.success, trigger: savedCount)
@@ -213,7 +213,7 @@ struct TasksCardDetailView: View {
                 DatePicker("Due", selection: $dueDate, displayedComponents: .date)
                     .labelsHidden()
                 Button {
-                    withAnimation(Theme.spring) { hasDue = false }
+                    withAnimation(Theme.animation) { hasDue = false }
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(.secondary)
@@ -223,7 +223,7 @@ struct TasksCardDetailView: View {
             }
         } else {
             Button("Add date") {
-                withAnimation(Theme.spring) { hasDue = true }
+                withAnimation(Theme.animation) { hasDue = true }
             }
             .buttonStyle(.relaySecondary)
         }
@@ -231,13 +231,13 @@ struct TasksCardDetailView: View {
 
     private func signOffCard(_ pending: Int) -> some View {
         RowView(
-            symbol: "checkmark.seal.fill",
-            tint: Theme.warning,
+            symbol: "sparkles",
+            tint: Theme.agent,
             title: "Needs sign-off",
             subtitle: pending == 1 ? "A change to this card is waiting for you." : "\(pending) changes to this card are waiting for you."
         ) {
             Button("Review") { router.tab = .inbox }
-                .buttonStyle(.relaySecondary(Theme.warning))
+                .buttonStyle(.relaySecondary(Theme.agent))
         }
         .surfaceCard()
     }
@@ -299,7 +299,7 @@ struct TasksCardDetailView: View {
                 Task { await saveEdits() }
             } label: {
                 if busy {
-                    ProgressView().tint(.white)
+                    ProgressView().tint(Theme.canvas)
                 } else {
                     Text("Save changes")
                 }
@@ -307,7 +307,7 @@ struct TasksCardDetailView: View {
             .buttonStyle(.relayPrimary)
             .disabled(busy || trimmedTitle.isEmpty)
         }
-        .padding(.horizontal, Theme.Space.l)
+        .padding(.horizontal, Theme.Space.page)
         .padding(.vertical, Theme.Space.s)
         .background(Theme.canvas)
     }
@@ -364,7 +364,7 @@ struct TasksCardDetailView: View {
 
     private func discardDrafts() {
         guard let card else { return }
-        withAnimation(Theme.spring) { adopt(card, resetDrafts: true) }
+        withAnimation(Theme.animation) { adopt(card, resetDrafts: true) }
     }
 
     // MARK: - Writes
